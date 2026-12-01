@@ -110,6 +110,60 @@ class ClientTest {
     }
 
     @Test
+    void testRunCarriesObjectOutputsAndDetails() throws IOException {
+        String responseJson = "{\"data\": {\"status\": \"completed\", " +
+                "\"id\": \"req-123\", " +
+                "\"outputs\": [{\"url\": \"https://example.com/a.mp4\", \"duration\": 5}], " +
+                "\"details\": {\"clips\": [{\"start\": 0, \"end\": 5}]}}}";
+        Client client = createClientWithMockHttp("test-key", createMockHttpClient(200, responseJson));
+
+        Map<String, Object> output = client.run(
+                "wavespeed-ai/z-image/turbo",
+                Map.of("prompt", "test"),
+                null, null, true, null  // enableSyncMode = true
+        );
+
+        List<?> outputs = (List<?>) output.get("outputs");
+        assertEquals("https://example.com/a.mp4", ((Map<?, ?>) outputs.get(0)).get("url"));
+        assertTrue(((Map<?, ?>) outputs.get(0)).containsKey("duration"));
+        assertTrue(((Map<?, ?>) output.get("details")).containsKey("clips"));
+    }
+
+    @Test
+    void testRunNoThrowCarriesDetails() throws IOException {
+        String responseJson = "{\"data\": {\"status\": \"completed\", " +
+                "\"id\": \"req-123\", " +
+                "\"outputs\": [\"https://example.com/a.mp4\"], " +
+                "\"details\": {\"clips\": [{\"start\": 0, \"end\": 5}]}}}";
+        Client client = createClientWithMockHttp("test-key", createMockHttpClient(200, responseJson));
+
+        Client.RunNoThrowResult result = client.runNoThrow(
+                "wavespeed-ai/z-image/turbo",
+                Map.of("prompt", "test"),
+                null, null, true, null
+        );
+
+        assertEquals(List.of("https://example.com/a.mp4"), result.getOutputs());
+        assertTrue(((Map<?, ?>) result.getDetails()).containsKey("clips"));
+    }
+
+    @Test
+    void testRunHasNoDetailsKeyWhenAbsent() throws IOException {
+        String responseJson = "{\"data\": {\"status\": \"completed\", " +
+                "\"id\": \"req-123\", " +
+                "\"outputs\": [\"https://example.com/out.png\"]}}";
+        Client client = createClientWithMockHttp("test-key", createMockHttpClient(200, responseJson));
+
+        Map<String, Object> output = client.run(
+                "wavespeed-ai/z-image/turbo",
+                Map.of("prompt", "test"),
+                null, null, true, null  // enableSyncMode = true
+        );
+
+        assertFalse(output.containsKey("details"));
+    }
+
+    @Test
     void testGetResultSuccess() {
         // Test successful result retrieval
         String responseJson = "{\"data\": {\"status\": \"completed\", " +

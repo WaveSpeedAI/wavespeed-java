@@ -502,6 +502,9 @@ public class Client {
             if ("completed".equals(status)) {
                 Map<String, Object> output = new HashMap<>();
                 output.put("outputs", data.get("outputs"));
+                if (data.get("details") != null) {
+                    output.put("details", data.get("details"));
+                }
                 return output;
             }
 
@@ -642,6 +645,9 @@ public class Client {
 
                     Map<String, Object> output = new HashMap<>();
                     output.put("outputs", data.get("outputs"));
+                    if (data.get("details") != null) {
+                        output.put("details", data.get("details"));
+                    }
                     return output;
                 }
 
@@ -877,14 +883,22 @@ public class Client {
      */
     public static class RunNoThrowResult {
         private final Object outputs;
+        private final Object details;
         private final RunDetail detail;
 
         public RunNoThrowResult(Object outputs, RunDetail detail) {
+            this(outputs, null, detail);
+        }
+
+        public RunNoThrowResult(Object outputs, Object details, RunDetail detail) {
             this.outputs = outputs;
+            this.details = details;
             this.detail = detail;
         }
 
         public Object getOutputs() { return outputs; }
+        /** Structured information about the outputs (the API's "details" object); null when absent. */
+        public Object getDetails() { return details; }
         public RunDetail getDetail() { return detail; }
     }
 
@@ -963,6 +977,7 @@ public class Client {
                     String createdAt = (String) data.get("created_at");
                     return new RunNoThrowResult(
                         data.get("outputs"),
+                        data.get("details"),
                         new RunDetail(taskId, "completed", model, null, createdAt)
                     );
                 }
@@ -972,6 +987,7 @@ public class Client {
                     Map<String, Object> result = wait(submitResult.requestId, timeout, poll);
                     return new RunNoThrowResult(
                         result.get("outputs"),
+                        result.get("details"),
                         new RunDetail(submitResult.requestId, "completed", model, null, null)
                     );
                 } catch (Exception waitError) {

@@ -12,10 +12,18 @@
  *     Map.of("prompt", "A beautiful sunset over mountains")
  * );
  *
- * // Get first output URL
- * @SuppressWarnings("unchecked")
- * List<String> outputs = (List<String>) output.get("outputs");
- * System.out.println(outputs.get(0));
+ * // Each output is a String (a file URL, or plain text) or a Map (structured result)
+ * List<?> outputs = (List<?>) output.get("outputs");
+ * for (Object item : outputs) {
+ *     if (item instanceof String) {
+ *         System.out.println(item);
+ *     } else {
+ *         System.out.println("Structured output: " + item);
+ *     }
+ * }
+ *
+ * // Optional structured information about the outputs (absent for most models)
+ * Object details = output.get("details");
  *
  * // Upload a file
  * String url = Wavespeed.upload("/path/to/image.png");
